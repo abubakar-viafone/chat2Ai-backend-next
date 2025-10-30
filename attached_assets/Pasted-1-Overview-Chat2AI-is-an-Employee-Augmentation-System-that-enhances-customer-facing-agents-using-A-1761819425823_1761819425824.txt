@@ -1,0 +1,234 @@
+1️⃣ Overview
+Chat2AI is an Employee Augmentation System that enhances customer-facing agents using AI + KnowledgeBase + Company APIs.
+In Phase 1, the communication channel is WhatsApp (via Meta’s WhatsApp Cloud API).
+
+2️⃣ Purpose & Objectives
+Goal: Provide an intelligent platform where organizations can onboard their agents, integrate their knowledge base, and allow Chat2AI to assist in responding to customer messages.
+
+Key Outcomes
+AI-powered contextual assistance for agents.
+Real-time response suggestions and auto-replies.
+Retrieval-Augmented-Generation (RAG) pipeline per organization.
+Secure integration of organization APIs (e.g., inventory, booking, CRM).
+
+3️⃣ Phase 1 Scope
+WhatsApp as primary communication channel.
+Organization onboarding via CMS.
+Automated web scraping and document upload for KnowledgeBase.
+API registration and parameter mapping.
+AI training per organization with company tone and branding.
+Salesforce/Nest backend for authentication, logging, and AI chat APIs.
+
+4️⃣ System Architecture (High-Level)
+
+Main Components
+Frontend (CMS / Web Dashboard) — Next.js
+Org registration, KnowledgeBase upload, API mapping, agent management.
+Backend (AI Gateway + Salesforce Layer) — NestJS
+Auth, embeddings, RAG orchestration, message routing.
+AI Engine — Azure OpenAI (GPT-4/5 + Embedding Model)
+Uses company-specific knowledge base and APIs.
+Vector Store — Pinecone or Qdrant for semantic search.
+Messaging Layer — WhatsApp Cloud API integration.
+
+5️⃣ Data Flow (Simplified)
+Customer → WhatsApp → Chat2AI Webhook 
+→ Context Builder → Knowledge & API Retrieval 
+→ AI Model → Response → WhatsApp Reply → Customer
+
+
+6️⃣ Core Entities
+Organization
+Name, domain, category, credentials
+Associated agents and WhatsApp accounts
+Knowledge Sources
+URLs (for scraping)
+Uploaded files (PDF, DOCX, JSON)
+Parsed → Cleaned → Embedded
+API Definitions
+Imported from Swagger / Postman
+Natural-language mapped actions (e.g., “check stock”)
+Conversation Data
+Message history, AI suggestions, human overrides
+Embeddings
+Stored vectors with org isolation
+
+7️⃣ Use Case — Organization Onboarding
+Step 1 — Registration
+Admin signs up organization in CMS.
+Provides company details and WhatsApp Business credentials.
+Optional: Upload documents or API specifications.
+Step 2 — Knowledge Base Ingestion
+Chat2AI scrapes provided website links (FAQ, Help, Products).
+Uploaded files are parsed into text and embedded.
+Vector database stores semantic knowledge with org_id isolation.
+Step 3 — API Schema Registration
+Organization uploads Swagger or Postman file.
+System generates API function definitions.
+Admin maps business intents (e.g., “Track Order → GET /orders/status”).
+Step 4 — Agent Enrollment
+Admin adds agents with roles (agent, supervisor, viewer).
+Agent is assigned WhatsApp channel.
+Consent popup appears before AI assistance.
+Step 5 — AI Training
+AI builds org-specific base prompt including:
+Company name, tone, product context.
+Indexed knowledge and API mappings.
+Retrieval pipeline activated for this organization.
+Step 6 — WhatsApp Activation
+WhatsApp Cloud API connected.
+Webhook receives inbound messages → AI responds contextually.
+
+8️⃣ AI Orchestration Logic
+Intent Parsing: Detects type of query and entities.
+Knowledge Retrieval: Top 3–5 documents fetched via embeddings.
+API Decision: If intent matches mapped action → triggers API call.
+Response Drafting: Combines static + dynamic info → final message.
+Confidence Control:
+
+≥ 0.8 → Auto-send reply.
+0.5–0.8 → Send as suggestion to agent.
+< 0.5 → Route to human response.
+
+9️⃣ Backend APIs
+
+Auth & Org
+POST /auth/login → Authenticate admin/agent.
+POST /organizations → Register new organization.
+
+Knowledge Base
+POST /knowledge/upload → Upload files or URLs.
+POST /knowledge/train → Trigger embedding generation.
+
+API Definitions
+POST /api/register → Import or define API schema.
+GET /api/list → List organization APIs.
+
+AI Actions
+POST /ai/suggest → Get AI suggestions.
+POST /ai/respond → Generate reply.
+
+Conversations
+GET /conversation → Retrieve chats.
+POST /webhook/whatsapp → WhatsApp message webhook.
+
+Logs
+POST /logs → Record system events and AI interactions.
+
+🔟 CMS Modules
+Dashboard: Overview of activity, AI accuracy, agent usage.
+Knowledge Base: Upload, retrain, and manage data sources.
+API Manager: Import APIs and map to natural actions.
+Agent Manager: Add or remove team members.
+Conversation Viewer: Replay AI-assisted chats.
+AI Config: Set tone, confidence threshold, and defaults.
+Logs & Analytics: View system stats, latency, and errors.
+
+1️⃣1️⃣ AI Training & Refresh
+
+
+Triggers
+New document or API added.
+Manual retraining via CMS.
+Weekly scheduled retrain for dynamic sources.
+Version control for dataset rollback.
+
+1️⃣2️⃣ Security & Privacy
+Tenant isolation via org_id.
+TLS 1.3 for all traffic.
+AES-256 encryption at rest.
+Role-based access (admin, agent, viewer).
+Consent & audit logging.
+Configurable data retention policies.
+
+1️⃣3️⃣ Planned Expansions
+
+Phase 2 – Web Chat
+→ Integrate website widget and chat popover.
+
+Phase 3 – Voice/IVR
+→ Enable speech input and AI-driven call responses.
+
+Phase 4 – Agent Assist SDK
+→ Embed Chat2AI inside CRMs like Salesforce or Zendesk.
+
+Phase 5 – Continuous Learning
+→ AI improves over time using resolved chat feedback.
+
+1️⃣4️⃣ Integrations
+
+Salesforce: Auth, logging, and consent management.
+OpenAI / Azure OpenAI: LLM + Embedding models.
+Pinecone / Qdrant: Vector database for KB retrieval.
+Redis: Cache for sessions and throttling.
+Meta WhatsApp Cloud API: Communication channel.
+FCM: Notification delivery to agent dashboards.
+
+1️⃣5️⃣ Deployment Stack
+
+Frontend: Next.js + TailwindCSS
+Backend: NestJS + Salesforce Apex
+Database: PostgreSQL + Redis
+Vector Store: Pinecone or Qdrant
+Queue: RabbitMQ or AWS SQS
+Storage: AWS S3 or equivalent
+Monitoring: Datadog / ELK
+Hosting:
+Frontend → Vercel
+Backend → AWS / Render
+
+1️⃣6️⃣ Storage & Data Residency
+Purpose
+To support diverse organization types with flexible, secure, and compliant storage solutions — including BYOS (Bring Your Own Storage) options like AWS, Azure, or Google Drive.
+Storage Modes
+Managed (Default): Chat2AI stores data on its AWS or GCP-hosted infrastructure.
+BYOS (Bring Your Own Storage): Organization provides access credentials for their own:
+Azure Blob Storage
+AWS S3
+Google Cloud Storage
+Google Drive / Shared Drive
+SharePoint / OneDrive
+Hybrid (Mirror): Platform keeps operational data while mirroring encrypted copies to organization storage for compliance.
+Data Residency
+Region-based storage (e.g., EU, Middle East, Asia).
+Organization data remains within selected geographic boundaries.
+Encryption & Key Management
+In Transit: TLS 1.3
+At Rest: AES-256
+Key Options:
+Platform-managed keys (default).
+Customer-managed keys (optional via KMS/KeyVault).
+Dataset Distribution
+Operational Data: Stored in PostgreSQL (metadata) and vector store (knowledge).
+Attachments & Documents: Stored in Object Storage (S3/Azure Blob).
+Message History: Optionally mirrored to BYOS or exported as encrypted CSV.
+Export Options
+Formats: CSV, JSONL, or Parquet
+Destinations:
+Google Drive (encrypted upload)
+AWS S3
+Azure Blob Storage
+GCS
+Encryption:
+Files are encrypted (AES-256 or PGP) before upload.
+Drive uploads use App Folder or Org Shared Drive.
+Google Drive Export Flow
+Message history converted to CSV.
+File encrypted (AES-256 ZIP).
+Upload via Drive API to the target folder.
+Manifest file created for verification.
+Audit log entry saved for traceability.
+Retention & Deletion
+Retention configurable per organization (e.g., 30, 90, 365 days).
+Soft delete with recovery window.
+Hard delete upon retention expiry or user request.
+Example Policy
+
+
+Default: Managed storage in same region as WhatsApp DC, with weekly encrypted CSV message export to Google Drive and 90-day retention.
+
+1️⃣7️⃣ Developer Setup (Initial)
+Docker Compose environment for DB + Vector Store.
+.env.example with all service tokens.
+Sample onboarding script for dummy organization.
+Postman collection for API testing.
