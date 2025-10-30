@@ -63,11 +63,18 @@ export class AuthService {
       });
 
       if (!sessions || sessions.length === 0) {
+        throw new UnauthorizedException('No sessions found');
+      }
+
+      const userOrgId = sessions[0].user.orgId;
+      const orgScopedSessions = sessions.filter(s => s.orgId === userOrgId);
+
+      if (!orgScopedSessions || orgScopedSessions.length === 0) {
         throw new UnauthorizedException('Invalid refresh token');
       }
 
       let validSession = null;
-      for (const session of sessions) {
+      for (const session of orgScopedSessions) {
         if (session.expiresAt < new Date()) {
           await this.sessionRepository.delete({ id: session.id });
           continue;
@@ -138,6 +145,7 @@ export class AuthService {
 
     await this.sessionRepository.save({
       userId: user.id,
+      orgId: user.orgId,
       refreshTokenHash,
       expiresAt,
     });
