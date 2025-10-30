@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -13,7 +13,7 @@ export class AdminController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get admin dashboard overview with KPIs' })
   @ApiResponse({ status: 200, description: 'Returns dashboard statistics' })
-  async getOverview() {
-    return this.adminService.getOverview();
+  async getOverview(@Request() req) {
+    return this.adminService.getOverview(req.user.orgId);
   }
 }

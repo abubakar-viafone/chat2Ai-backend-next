@@ -1,89 +1,72 @@
-import axios from 'axios';
-import Cookies from 'js-cookie';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-
-export const api = axios.create({
-  baseURL: API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-api.interceptors.request.use((config) => {
-  const token = Cookies.get('accessToken');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-
-      try {
-        const refreshToken = Cookies.get('refreshToken');
-        if (refreshToken) {
-          const response = await axios.post(`${API_URL}/auth/refresh`, {
-            refreshToken,
-          });
-
-          const { accessToken, refreshToken: newRefreshToken } = response.data;
-          Cookies.set('accessToken', accessToken, { expires: 1/96 });
-          Cookies.set('refreshToken', newRefreshToken, { expires: 7 });
-
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-          return api(originalRequest);
-        }
-      } catch (refreshError) {
-        Cookies.remove('accessToken');
-        Cookies.remove('refreshToken');
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      }
-    }
-
-    return Promise.reject(error);
-  }
-);
-
 export const authApi = {
   login: async (email: string, password: string) => {
-    const response = await api.post('/auth/login', { email, password });
-    const { accessToken, refreshToken, user } = response.data;
-    
-    Cookies.set('accessToken', accessToken, { expires: 1/96 });
-    Cookies.set('refreshToken', refreshToken, { expires: 7 });
-    
-    return { user };
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || 'Login failed');
+    }
+
+    const data = await response.json();
+    return { user: data.user };
   },
 
-  logout: () => {
-    Cookies.remove('accessToken');
-    Cookies.remove('refreshToken');
+  logout: async () => {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
   },
 
   getMe: async () => {
-    const response = await api.get('/auth/me');
-    return response.data;
+    const response = await fetch('/api/auth/me', {
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      throw new Error('Unauthorized');
+    }
+
+    return response.json();
   },
 };
 
 export const adminApi = {
   getOverview: async () => {
-    const response = await api.get('/admin/overview');
-    return response.data;
+    const response = await fetch('/api/admin/overview', {
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch overview');
+    }
+
+    return response.json();
   },
 };
 
 export const organizationsApi = {
   create: async (data: any) => {
-    const response = await api.post('/organizations', data);
-    return response.data;
+    const response = await fetch('/api/organizations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to create organization');
+    }
+
+    return response.json();
   },
 };

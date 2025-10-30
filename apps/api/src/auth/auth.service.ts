@@ -57,26 +57,37 @@ export class AuthService {
         secret: process.env.REFRESH_SECRET || 'default-refresh-secret',
       });
 
-      const session = await this.sessionRepository.findOne({
+      const sessions = await this.sessionRepository.find({
         where: { userId: payload.sub },
         relations: ['user', 'user.organization'],
       });
 
-      if (!session || session.expiresAt < new Date()) {
-        throw new UnauthorizedException('Invalid or expired refresh token');
-      }
-
-      const tokenHash = await bcrypt.hash(refreshTokenDto.refreshToken, 10);
-      const isValidToken = await bcrypt.compare(refreshTokenDto.refreshToken, session.refreshTokenHash);
-
-      if (!isValidToken) {
+      if (!sessions || sessions.length === 0) {
         throw new UnauthorizedException('Invalid refresh token');
       }
 
-      await this.sessionRepository.delete({ id: session.id });
+      let validSession = null;
+      for (const session of sessions) {
+        if (session.expiresAt < new Date()) {
+          await this.sessionRepository.delete({ id: session.id });
+          continue;
+        }
 
-      const accessToken = this.generateAccessToken(session.user);
-      const newRefreshToken = await this.generateRefreshToken(session.user);
+        const isValidToken = await bcrypt.compare(refreshTokenDto.refreshToken, session.refreshTokenHash);
+        if (isValidToken) {
+          validSession = session;
+          break;
+        }
+      }
+
+      if (!validSession) {
+        throw new UnauthorizedException('Invalid or expired refresh token');
+      }
+
+      await this.sessionRepository.delete({ id: validSession.id });
+
+      const accessToken = this.generateAccessToken(validSession.user);
+      const newRefreshToken = await this.generateRefreshToken(validSession.user);
 
       return {
         accessToken,

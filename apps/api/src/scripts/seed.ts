@@ -3,13 +3,14 @@ import * as bcrypt from 'bcrypt';
 import { config } from 'dotenv';
 import { Organization } from '../entities/organization.entity';
 import { User } from '../entities/user.entity';
+import { Session } from '../entities/session.entity';
 
 config();
 
 const AppDataSource = new DataSource({
   type: 'postgres',
   url: process.env.DATABASE_URL,
-  entities: [Organization, User],
+  entities: [Organization, User, Session],
   synchronize: true,
 });
 

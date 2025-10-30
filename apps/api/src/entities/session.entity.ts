@@ -1,7 +1,8 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { User } from './user.entity';
 
 @Entity('sessions')
+@Index(['userId', 'refreshTokenHash'])
 export class Session {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -9,7 +10,7 @@ export class Session {
   @Column()
   userId: string;
 
-  @Column()
+  @Column({ unique: true })
   refreshTokenHash: string;
 
   @Column()

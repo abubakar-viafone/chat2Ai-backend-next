@@ -13,14 +13,28 @@ export class AdminService {
     private userRepository: Repository<User>,
   ) {}
 
-  async getOverview() {
-    const totalOrganizations = await this.organizationRepository.count();
+  async getOverview(orgId: string) {
+    const organization = await this.organizationRepository.findOne({
+      where: { id: orgId },
+    });
+
+    if (!organization) {
+      return {
+        totalOrganizations: 0,
+        totalAgents: 0,
+        conversationsToday: 0,
+        aiAcceptanceRate: 0,
+        avgResponseTime: 0,
+        activeConversations: 0,
+      };
+    }
+
     const totalAgents = await this.userRepository.count({
-      where: { role: 'agent', status: 'active' },
+      where: { orgId, role: 'agent', status: 'active' },
     });
 
     return {
-      totalOrganizations,
+      totalOrganizations: 1,
       totalAgents,
       conversationsToday: 0,
       aiAcceptanceRate: 0,
